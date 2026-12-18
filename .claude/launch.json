@@ -1,1 +1,3 @@
-{"version":"0.0.1","configurations":[{"name":"site","runtimeExecutable":"python3","runtimeArgs":["-m","http.server","8123"],"port":8123}]}
+{"version":"0.0.1","configurations":[
+{"name":"site","runtimeExecutable":"python3","runtimeArgs":["-m","http.server","8123"],"port":8123},
+{"name":"company","runtimeExecutable":"python3","runtimeArgs":["-B","/Users/macbook/Documents/my_company_website/server.py"],"port":3000}]}
