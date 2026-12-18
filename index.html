@@ -587,7 +587,8 @@ apps.forEach((a,i)=>{
 $('#stage').insertAdjacentHTML('beforeend','<button class="gallery-btn" id="galBtn">View all screens ↗</button>');
 const story=$('#story');
 story.style.height=(apps.length*90+40)+'vh';
-let cur=-1;
+let cur=-1,jumpTo=-1,jumpY=0,jumpTimer=0;
+function endJump(){if(jumpTo<0)return;jumpTo=-1;clearTimeout(jumpTimer);onStory()}
 function setApp(i){
   if(i===cur)return;cur=i;
   $$('.info').forEach((el,k)=>el.classList.toggle('on',k===i));
@@ -601,15 +602,30 @@ function onStory(){
   const r=story.getBoundingClientRect(), total=story.offsetHeight-innerHeight;
   const p=Math.min(1,Math.max(0,-r.top/total));
   const f=p*apps.length, i=Math.min(apps.length-1,Math.floor(f)), local=Math.min(1,f-i);
+  // while a rail click is scrolling, keep the clicked app showing instead of flicking through the ones in between
+  if(jumpTo>=0){
+    // still travelling: keep the clicked app until the page reaches where it was sent
+    if(Math.abs(scrollY-jumpY)>4)return;
+    jumpTo=-1;clearTimeout(jumpTimer);
+  }
   setApp(i);
   $$('.fan')[i].style.setProperty('--sp',local.toFixed(3));
   $$('#rail .bar i')[i].style.setProperty('--p',(local*100).toFixed(1)+'%');
 }
 $('#rail').addEventListener('click',e=>{
   const b=e.target.closest('[data-go]');if(!b)return;
-  const total=story.offsetHeight-innerHeight;
-  scrollTo({top:story.offsetTop+(+b.dataset.go+.1)/apps.length*total,behavior:'smooth'});
+  const k=+b.dataset.go, total=story.offsetHeight-innerHeight;
+  // page position of the story (offsetTop is relative to the parent section, not the page)
+  const top=story.getBoundingClientRect().top+scrollY;
+  setApp(k);
+  jumpY=Math.round(top+(k+.35)/apps.length*total);
+  jumpTo=k;clearTimeout(jumpTimer);
+  jumpTimer=setTimeout(endJump,4000); // safety net if the scroll never arrives
+  scrollTo({top:jumpY,behavior:'smooth'});
 });
+// a wheel, touch or key press cancels the lock so normal scrolling takes over at once
+['wheel','touchstart','keydown'].forEach(t=>addEventListener(t,endJump,{passive:true}));
+addEventListener('scrollend',endJump);
 $('#galBtn').onclick=()=>openGallery(cur,0);
 
 /* ---------- demos ---------- */
